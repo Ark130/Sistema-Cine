@@ -1071,11 +1071,31 @@
           </div>
           <div id="s-edit-form" style="display:none;">
             <div class="form-grid">
-              <div class="field"><label>Nombre</label><input id="se-nombre"></div>
-              <div class="field"><label>Filas</label><input id="se-filas" type="number" min="1" max="26"></div>
-              <div class="field"><label>Columnas</label><input id="se-columnas" type="number" min="1" max="30"></div>
+              <div class="field"><label>Número de sala</label>
+                <input id="se-numero" type="number" min="1" max="99">
+              </div>
+              <div class="field"><label>Tipo de sala</label>
+                <select id="se-tipo">
+                  <option value="Estándar">Estándar</option>
+                  <option value="VIP">VIP</option>
+                  <option value="IMAX">IMAX</option>
+                  <option value="4DX">4DX</option>
+                  <option value="Dolby">Dolby</option>
+                  <option value="3D">3D</option>
+                  <option value="Infantil">Infantil</option>
+                </select>
+              </div>
+              <div class="field"><label>Filas</label>
+                <input id="se-filas" type="number" min="1" max="26">
+              </div>
+              <div class="field"><label>Columnas</label>
+                <input id="se-columnas" type="number" min="1" max="30">
+              </div>
               <div class="field"><label>Activa</label>
-                <select id="se-activa"><option value="true">Sí</option><option value="false">No</option></select>
+                <select id="se-activa">
+                  <option value="true">Sí</option>
+                  <option value="false">No</option>
+                </select>
               </div>
             </div>
             <div class="btn-group"><button class="btn-primary" onclick="editarSala()">Guardar Cambios</button></div>
@@ -1318,7 +1338,14 @@ async function api(path, opts={}) {
   const url = API + path;
   const res = await fetch(url, { headers: {'Content-Type':'application/json'}, ...opts });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+  if (!res.ok) {
+    const msg = typeof data.detail === 'string'
+      ? data.detail
+      : Array.isArray(data.detail)
+        ? data.detail.map(e => e.msg).join(', ')
+        : JSON.stringify(data);
+    throw new Error(msg);
+  }
   return data;
 }
 const get  = p => api(p);
@@ -1863,7 +1890,8 @@ function loadSalaEdit() {
 async function crearSala() {
   try {
     const r = await post('/salas', {
-      nombre:   document.getElementById('s-nombre').value,
+      numero:   parseInt(document.getElementById('s-numero').value),
+      tipo:     document.getElementById('s-tipo').value,
       filas:    parseInt(document.getElementById('s-filas').value),
       columnas: parseInt(document.getElementById('s-columnas').value),
     });
@@ -1877,7 +1905,8 @@ async function editarSala() {
   if (!id) return;
   try {
     await put(`/salas/${id}`, {
-      nombre:   document.getElementById('se-nombre').value,
+      numero:   parseInt(document.getElementById('se-numero').value),
+      tipo:     document.getElementById('se-tipo').value,
       filas:    parseInt(document.getElementById('se-filas').value),
       columnas: parseInt(document.getElementById('se-columnas').value),
       activa:   document.getElementById('se-activa').value === 'true',
@@ -2033,27 +2062,31 @@ async function populateFuncionCrear() {
     }
 
 async function crearFuncion() {
+  const pelId  = parseInt(document.getElementById('f-pelicula').value);
+  const salaId = parseInt(document.getElementById('f-sala').value);
+  const fecha  = document.getElementById('f-fecha').value;
+  const hora   = document.getElementById('f-hora').value;
+  const precio = parseFloat(document.getElementById('f-precio').value);
+
+  if (!pelId)  return showMsg('Debes seleccionar una película.', 'error');
+  if (!salaId) return showMsg('Debes seleccionar una sala.', 'error');
+  if (!fecha)  return showMsg('Debes seleccionar una fecha.', 'error');
+  if (!hora)   return showMsg('Debes ingresar una hora de inicio.', 'error');
+  if (isNaN(precio) || precio < 0) return showMsg('El precio no es válido.', 'error');
+
   try {
     const r = await post('/funciones', {
-      pelicula_id: parseInt(document.getElementById('f-pelicula').value),
-      sala_id:     parseInt(document.getElementById('f-sala').value),
-      fecha:       document.getElementById('f-fecha').value,
-      hora_inicio: document.getElementById('f-hora').value,
-      precio:      parseFloat(document.getElementById('f-precio').value),
+      pelicula_id: pelId,
+      sala_id:     salaId,
+      fecha:       fecha,
+      hora_inicio: hora,
+      precio:      precio,
     });
     showMsg(`✓ Función creada con ID ${r.id}`);
     await populateFuncionCrear();
-  } catch(e) { showMsg(e.message, 'error'); }
-}
-
-async function eliminarFuncion() {
-  const id = parseInt(document.getElementById('f-del-sel').value);
-  if (!id || !confirm('¿Eliminar esta función y sus boletos?')) return;
-  try {
-    await del('/funciones/' + id);
-    showMsg('✓ Función eliminada');
-    await populateFuncionCrear();
-  } catch(e) { showMsg(e.message, 'error'); }
+  } catch(e) {
+    showMsg(e.message || JSON.stringify(e), 'error');
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════

@@ -261,7 +261,7 @@ def listar_salas():
 @app.post("/salas", status_code=201)
 def crear_sala(body: SalaCreate):
     try:
-        nid = cine_service().crearSala(body.nombre, body.filas, body.columnas)
+        nid = cine_service().crearSala(body.numero, body.tipo, body.filas, body.columnas)
         return {"id": nid}
     except (CineApp.NotFound, CineApp.InvalidData) as e:
         handle_corba(e)
@@ -276,7 +276,7 @@ def obtener_sala(id: int):
 @app.put("/salas/{id}")
 def actualizar_sala(id: int, body: SalaUpdate):
     try:
-        cine_service().actualizarSala(id, body.nombre, body.filas, body.columnas, body.activa)
+        cine_service().actualizarSala(id, body.numero, body.tipo, body.filas, body.columnas, body.activa)
         return {"ok": True}
     except (CineApp.NotFound, CineApp.InvalidData) as e:
         handle_corba(e)

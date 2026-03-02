@@ -74,16 +74,25 @@ module CineApp {
     void eliminarPelicula(in long id) raises (NotFound);
 
     // ── Salas ──────────────────────────────────────────────────────────────
-    long crearSala(in string nombre, in long filas, in long columnas);
+    long crearSala(
+      in long   numero,
+      in string tipo,
+      in long   filas,
+      in long   columnas
+    ) raises (InvalidData);
+
     Sala    obtenerSala(in long id) raises (NotFound);
     SalaSeq listarSalas();
+
     void actualizarSala(
       in long    id,
-      in string  nombre,
+      in long    numero,
+      in string  tipo,
       in long    filas,
       in long    columnas,
       in boolean activa
-    ) raises (NotFound);
+    ) raises (NotFound, InvalidData);
+
     void eliminarSala(in long id) raises (NotFound);
 
     // ── Funciones ─────────────────────────────────────────────────────────
