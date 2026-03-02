@@ -1,0 +1,113 @@
+module CineApp {
+
+  // ── Estructuras de datos ──────────────────────────────────────────────────
+
+  struct Pelicula {
+    long   id;
+    string titulo;
+    string genero;
+    long   duracion_min;
+    string clasificacion;   // "A", "B", "B-15", "C", "D"
+    string descripcion;
+    boolean activa;
+  };
+  typedef sequence<Pelicula> PeliculaSeq;
+
+  struct Sala {
+    long    id;
+    long    numero;
+    string  tipo;         // "Estándar", "IMAX", "4DX", "VIP"
+    long    filas;
+    long    columnas;
+    boolean activa;
+  };
+  typedef sequence<Sala> SalaSeq;
+
+  struct Funcion {
+    long   id;
+    long   pelicula_id;
+    long   sala_id;
+    string pelicula_titulo;   // desnormalizado para consultas rápidas
+    string sala_nombre;
+    string fecha;             // "YYYY-MM-DD"
+    string hora_inicio;       // "HH:MM"
+    double precio;
+    boolean activa;
+  };
+  typedef sequence<Funcion> FuncionSeq;
+
+  struct Boleto {
+    long   id;
+    long   funcion_id;
+    string fila;     // "A", "B", "C"...
+    long   columna;  // 1, 2, 3...
+    string estado;   // "disponible" | "vendido"
+  };
+  typedef sequence<Boleto> BoletoSeq;
+
+  // ── Excepciones ───────────────────────────────────────────────────────────
+  exception NotFound    { string message; };
+  exception InvalidData { string message; };
+
+  // ── Interfaz principal ────────────────────────────────────────────────────
+  interface CineService {
+
+    // ── Películas ─────────────────────────────────────────────────────────
+    long crearPelicula(
+      in string titulo,
+      in string genero,
+      in long   duracion_min,
+      in string clasificacion,
+      in string descripcion
+    );
+    Pelicula    obtenerPelicula(in long id) raises (NotFound);
+    PeliculaSeq listarPeliculas();
+    void actualizarPelicula(
+      in long    id,
+      in string  titulo,
+      in string  genero,
+      in long    duracion_min,
+      in string  clasificacion,
+      in string  descripcion,
+      in boolean activa
+    ) raises (NotFound);
+    void eliminarPelicula(in long id) raises (NotFound);
+
+    // ── Salas ──────────────────────────────────────────────────────────────
+    long crearSala(in string nombre, in long filas, in long columnas);
+    Sala    obtenerSala(in long id) raises (NotFound);
+    SalaSeq listarSalas();
+    void actualizarSala(
+      in long    id,
+      in string  nombre,
+      in long    filas,
+      in long    columnas,
+      in boolean activa
+    ) raises (NotFound);
+    void eliminarSala(in long id) raises (NotFound);
+
+    // ── Funciones ─────────────────────────────────────────────────────────
+    // Validaciones del servidor:
+    //   - fecha debe estar dentro de la semana actual
+    //   - fecha-hora no puede ser anterior al momento actual
+    //   - hora_inicio entre 10:00 y 22:00
+    long crearFuncion(
+      in long   pelicula_id,
+      in long   sala_id,
+      in string fecha,        // "YYYY-MM-DD"
+      in string hora_inicio,  // "HH:MM"
+      in double precio
+    ) raises (NotFound, InvalidData);
+    Funcion    obtenerFuncion(in long id) raises (NotFound);
+    FuncionSeq listarFunciones();
+    FuncionSeq listarFuncionesPorDia(in string fecha);
+    void eliminarFuncion(in long id) raises (NotFound);
+
+    // ── Boletos ───────────────────────────────────────────────────────────
+    // generarBoletos: crea un boleto "disponible" por cada asiento de la sala.
+    // Solo puede ejecutarse una vez por función.
+    BoletoSeq generarBoletos(in long funcion_id) raises (NotFound, InvalidData);
+    BoletoSeq listarBoletosPorFuncion(in long funcion_id) raises (NotFound);
+    void venderBoleto(in long boleto_id) raises (NotFound, InvalidData);
+  };
+};

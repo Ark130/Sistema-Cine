@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineSystem — Administración</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & Variables ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0d0d;
+      --surface:   #151515;
+      --surface2:  #1e1e1e;
+      --border:    #2a2a2a;
+      --text:      #e8e8e8;
+      --muted:     #666;
+      --accent:    #e03e3e;
+      --accent2:   #ffffff;
+      --green:     #2ecc71;
+      --red:       #e74c3c;
+      --yellow:    #f39c12;
+      --mono:      'DM Mono', monospace;
+      --sans:      'Syne', sans-serif;
+    }
+
+    html { font-size: 15px; scroll-behavior: smooth; }
+    body {
+      font-family: var(--mono);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 100;
+    }
+    .logo {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.03em;
+      color: var(--accent2);
+    }
+    .logo span { color: var(--accent); }
+    .api-status {
+      margin-left: auto;
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .api-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .api-dot.ok  { background: var(--green); }
+    .api-dot.err { background: var(--red); }
+
+    /* ── Layout ──────────────────────────────────────────────────────────── */
+    .layout { display: flex; flex: 1; }
+
+    nav {
+      width: 200px;
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 0;
+      flex-shrink: 0;
+      position: sticky;
+      top: 56px;
+      height: calc(100vh - 56px);
+      overflow-y: auto;
+    }
+    nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 1.5rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-family: var(--sans);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+    nav a:hover { color: var(--text); background: var(--surface); }
+    nav a.active { color: var(--accent2); background: var(--surface2); border-left: 2px solid var(--accent); }
+    nav .nav-icon { font-size: 0.9rem; width: 18px; text-align: center; }
+    nav hr { border: none; border-top: 1px solid var(--border); margin: 0.75rem 1.5rem; }
+
+    main {
+      flex: 1;
+      padding: 2rem;
+    }
+
+    /* ── Sections ────────────────────────────────────────────────────────── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .page-title {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 1.5rem;
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+    .page-title span { color: var(--muted); font-weight: 400; font-size: 0.9rem; }
+
+    /* ── Tabs ────────────────────────────────────────────────────────────── */
+    .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
+    .tab-btn {
+      padding: 0.6rem 1.2rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Cards ───────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Forms ───────────────────────────────────────────────────────────── */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+    label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.4rem;
+      font-family: var(--sans);
+      font-weight: 600;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.75rem;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    select option { background: var(--surface2); }
+    .field { margin-bottom: 0.75rem; }
+
+    /* ── Buttons ─────────────────────────────────────────────────────────── */
+    button {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      border-radius: 3px;
+      padding: 0.55rem 1.2rem;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); }
+    .btn-sm { padding: 0.3rem 0.7rem; font-size: 0.7rem; }
+    .btn-success { background: var(--green); color: #000; }
+    .btn-group { display: flex; gap: 0.5rem; margin-top: 1rem; align-items: center; }
+
+    /* ── Table ───────────────────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th {
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      font-family: var(--sans);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 0.95rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+
+    /* ── Badges ──────────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 0.3rem 0.75rem;
+      border-radius: 2px;
+      font-size: 0.88rem;
+      font-family: var(--sans);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .badge-green { background: #0d2b1d; color: var(--green); }
+    .badge-red   { background: #2b1111; color: var(--red); }
+    .badge-gray  { background: var(--surface2); color: #ffffff; }
+    .badge-yellow{ background: #2b2011; color: var(--yellow); }
+
+    /* ── Poster ──────────────────────────────────────────────────────────── */
+    .poster-upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 4px;
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    .poster-upload-zone:hover,
+    .poster-upload-zone.drag-over { border-color: var(--accent); background: #1a1010; }
+    .poster-upload-zone input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .poster-upload-hint { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); pointer-events: none; }
+    .poster-upload-hint strong { display: block; font-size: 0.9rem; color: var(--text); margin-bottom: 0.25rem; }
+    .poster-preview { width: 360px; height: 520px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); display: block; }
+    .poster-preview-placeholder {
+      width: 360px; height: 520px; border-radius: 4px; border: 1px dashed var(--border);
+      background: var(--surface2); display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; color: var(--border);
+    }
+    .poster-preview-wrap { position: relative; display: inline-block; }
+    .poster-del-btn {
+      position: absolute; top: -8px; right: -8px; width: 22px; height: 22px;
+      border-radius: 50%; background: var(--red); color: #fff; font-size: 0.7rem;
+      font-weight: 700; border: none; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; line-height: 1; padding: 0;
+    }
+    .funcion-poster {
+      width: 52px; height: 76px; object-fit: cover; border-radius: 3px;
+      flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .funcion-poster-placeholder {
+      width: 52px; height: 76px; border-radius: 3px; background: var(--surface2);
+      border: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: center; font-size: 1.2rem; flex-shrink: 0;
+    }
+    .mini-poster { width: 296px; height: 432px; object-fit: cover; border-radius: 3px; vertical-align: middle; border: 1px solid var(--border); cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+    .mini-poster:hover { transform: scale(1.06); box-shadow: 0 4px 16px rgba(0,0,0,0.6); }
+    .mini-poster-ph { width: 54px; height: 80px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; vertical-align: middle; }
+
+    /* ── Pelicula detail modal ─────────────────────────────────────────── */
+    .peli-modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .peli-modal-overlay.show { display: flex; }
+    .peli-modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 480px;
+      max-width: 94vw;
+      overflow: hidden;
+      display: flex;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+      animation: modalIn 0.18s ease;
+    }
+    @keyframes modalIn { from { opacity:0; transform: scale(0.95); } to { opacity:1; transform: scale(1); } }
+    .peli-modal-poster {
+      width: 140px;
+      flex-shrink: 0;
+      object-fit: cover;
+      display: block;
+    }
+    .peli-modal-poster-ph {
+      width: 140px;
+      flex-shrink: 0;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      color: var(--border);
+    }
+    .peli-modal-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+    }
+    .peli-modal-titulo {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 1.05rem;
+      line-height: 1.25;
+      margin-bottom: 0.5rem;
+    }
+    .peli-modal-tags {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .peli-modal-desc {
+      font-size: 0.82rem;
+      color: #bbb;
+      line-height: 1.65;
+      flex: 1;
+      overflow-y: auto;
+      max-height: 180px;
+    }
+    .peli-modal-close {
+      align-self: flex-end;
+      margin-top: 1rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.35rem 0.9rem;
+      font-size: 0.72rem;
+    }
+
+    /* ── Alerts ──────────────────────────────────────────────────────────── */
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 3px;
+      font-size: 0.83rem;
+      margin-bottom: 1rem;
+      border-left: 3px solid;
+    }
+    .alert-success { background: #0d2b1d; border-color: var(--green); color: var(--green); }
+    .alert-error   { background: #2b1111; border-color: var(--red);   color: var(--red); }
+    .alert-info    { background: #0d1a2b; border-color: #3498db;      color: #3498db; }
+
+    /* ── Seat Map ─────────────────────────────────────────────────────────── */
+    #seat-map-container {
+      overflow-x: auto;
+      padding: 1rem 0;
+    }
+    .screen-bar {
+      background: var(--border);
+      height: 6px;
+      border-radius: 50%;
+      margin: 0 auto 1.5rem;
+      max-width: 500px;
+      position: relative;
+    }
+    .screen-bar::after {
+      content: 'PANTALLA';
+      position: absolute;
+      bottom: -1.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.62rem;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-weight: 700;
+      letter-spacing: 0.15em;
+    }
+    .seat-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      margin-top: 2.5rem;
+    }
+    .seat-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .row-label {
+      width: 24px;
+      text-align: right;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .seat {
+      width: 30px;
+      height: 26px;
+      border-radius: 4px 4px 2px 2px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      cursor: pointer;
+      transition: background 0.1s, border-color 0.1s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      font-family: var(--sans);
+      font-weight: 700;
+      color: var(--muted);
+      position: relative;
+    }
+    .seat.disponible { background: #0d2b1d; border-color: #1a5c35; color: var(--green); }
+    .seat.disponible:hover { background: #1a4a2c; border-color: var(--green); transform: scale(1.1); cursor: pointer; }
+    .seat.vendido    { background: #2b1111; border-color: #4a1a1a; color: #5a2020; cursor: not-allowed; }
+    .seat.selected   { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.1); }
+
+    .seat-legend {
+      display: flex;
+      gap: 1.5rem;
+      margin: 1.5rem 0 1rem;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: var(--sans);
+    }
+    .legend-dot {
+      width: 14px; height: 14px;
+      border-radius: 3px;
+    }
+    .ld-disp { background: #0d2b1d; border: 1px solid #1a5c35; }
+    .ld-vend { background: #2b1111; border: 1px solid #4a1a1a; }
+    .ld-sel  { background: var(--accent); }
+
+    /* ── Ticket Design ────────────────────────────────────────────────────── */
+    .ticket-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .ticket-overlay.show { display: flex; }
+    .tickets-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      max-width: 800px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 0.5rem;
+    }
+    .ticket {
+      width: 320px;
+      background: #fff;
+      color: #111;
+      border-radius: 6px;
+      overflow: hidden;
+      font-family: var(--mono);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .ticket-header {
+      background: #111;
+      color: #fff;
+      padding: 1rem 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .ticket-logo {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+    }
+    .ticket-logo span { color: var(--accent); }
+    .ticket-clasificacion {
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 3px;
+    }
+    .ticket-body { padding: 1.2rem; }
+    .ticket-titulo {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: #111;
+      margin-bottom: 0.5rem;
+      line-height: 1.2;
+    }
+    .ticket-meta {
+      font-size: 0.72rem;
+      color: #666;
+      margin-bottom: 1rem;
+    }
+    .ticket-divider {
+      border: none;
+      border-top: 2px dashed #ddd;
+      margin: 0.75rem 0;
+    }
+    .ticket-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+    .ticket-field label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #999;
+      font-family: var(--sans);
+      font-weight: 700;
+      margin-bottom: 0.1rem;
+      display: block;
+    }
+    .ticket-field span {
+      font-size: 0.92rem;
+      color: #111;
+      font-weight: 500;
+    }
+    .ticket-seat {
+      background: #111;
+      color: #fff;
+      border-radius: 4px;
+      padding: 0.5rem 1rem;
+      text-align: center;
+      margin-top: 0.75rem;
+    }
+    .ticket-seat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #888;
+      font-family: var(--sans);
+      font-weight: 700;
+    }
+    .ticket-seat-num {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    .ticket-footer {
+      background: #f5f5f5;
+      padding: 0.6rem 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #eee;
+    }
+    .ticket-price {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+    .ticket-id {
+      font-size: 0.68rem;
+      color: #bbb;
+    }
+    /* Perforation effect */
+    .ticket::before, .ticket::after {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      background: rgba(0,0,0,0.85);
+      border-radius: 50%;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .ticket::before { left: -9px; }
+    .ticket::after  { right: -9px; }
+
+    .close-tickets-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.5rem;
+    }
+
+    /* ── Misc ────────────────────────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+      font-family: var(--sans);
+    }
+    .empty-state .es-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    .inline-badge { margin-left: 0.3rem; }
+    .text-muted { color: var(--muted); font-size: 0.8rem; }
+    .mb-0 { margin-bottom: 0; }
+    .mt-1 { margin-top: 1rem; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+    #msg-bar { min-height: 2rem; margin-bottom: 0.5rem; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 0.4rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Day selector */
+    .day-selector {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    .day-btn {
+      padding: 0.45rem 0.9rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: all 0.15s;
+    }
+    .day-btn:hover { color: var(--text); border-color: #444; }
+    .day-btn.active { background: var(--surface); border-color: var(--accent); color: var(--accent2); }
+    .day-btn.today  { border-color: var(--yellow); }
+    .day-btn.today.active { border-color: var(--accent); }
+
+    .funcion-card {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .funcion-card:hover { border-color: #444; background: var(--surface2); }
+    .funcion-card.selected-funcion { border-color: var(--accent); }
+    .funcion-titulo { font-family: var(--sans); font-weight: 700; font-size: 1rem; }
+    .funcion-hora   { font-size: 0.8rem; color: var(--muted); }
+    .funcion-precio { font-family: var(--sans); font-weight: 700; font-size: 1rem; color: var(--accent); }
+
+    /* Seat counter */
+    #selected-count {
+      font-family: var(--sans);
+      font-weight: 700;
+    }
+
+    @media print {
+      .ticket-overlay { background: #fff; }
+      .close-tickets-btn { display: none; }
+    }
+
+
+    /* ── Funcion Admin Cards ─────────────────────────────────────────────── */
+    .funciones-dia-block {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+      gap: 1rem;
+    }
+    .funcion-admin-card {
+      display: flex;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1rem;
+      transition: border-color 0.15s;
+    }
+    .funcion-admin-card:hover { border-color: #444; }
+    .funcion-admin-poster {
+      width: 186px;
+      height: 271px;
+      flex-shrink: 0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .funcion-admin-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+    .funcion-admin-titulo {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1.3;
+    }
+    .funcion-admin-meta { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .funcion-admin-horarios { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.25rem; }
+    .funcion-admin-horario {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.82rem;
+      flex-wrap: wrap;
+    }
+    .funcion-admin-hora {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text);
+      min-width: 70px;
+    }
+
+
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">Cine<span>System</span></div>
+  <div class="api-status">
+    <div class="api-dot" id="api-dot"></div>
+    <span id="api-url">http://localhost:8003</span>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ── Nav ── -->
+  <nav>
+    <a class="active" data-section="funciones-publico">
+      <span class="nav-icon">🎬</span>Cartelera
+    </a>
+    <hr>
+    <a data-section="admin-peliculas">
+      <span class="nav-icon">🎞</span>Películas
+    </a>
+    <a data-section="admin-salas">
+      <span class="nav-icon">🏛</span>Salas
+    </a>
+    <a data-section="admin-funciones">
+      <span class="nav-icon">📅</span>Funciones
+    </a>
+    <a data-section="admin-boletos">
+      <span class="nav-icon">🎟</span>Boletos
+    </a>
+    <hr>
+    <a data-section="config">
+      <span class="nav-icon">⚙</span>Config
+    </a>
+  </nav>
+
+  <main>
+    <div id="msg-bar"></div>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- CARTELERA / SELECCIÓN DE ASIENTOS                           -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <div class="section active" id="section-funciones-publico">
+      <div class="page-title">Cartelera <span>— Seleccionar función y asiento</span></div>
+
+      <div class="card">
+        <div style="margin-bottom:0.75rem; font-size:0.78rem; color:var(--muted); font-family:var(--sans); font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">
+          Seleccionar día
+        </div>
+        <div class="day-selector" id="day-selector"></div>
+      </div>
+
+      <div id="funciones-dia-list">
+        <div class="empty-state"><div class="es-icon">📅</div>Selecciona un día para ver las funciones.</div>
+      </div>
+
+      <!-- Seat map panel -->
+      <div id="seat-panel" style="display:none;">
+        <div class="card">
+          <div class="flex-between mb-0" style="margin-bottom:0.75rem;">
+            <div>
+              <div style="font-family:var(--sans);font-weight:700;font-size:1rem;" id="seat-funcion-title">Función</div>
+              <div class="text-muted" id="seat-funcion-meta">—</div>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeSeatMap()">✕ Cerrar</button>
+          </div>
+          <div class="screen-bar"></div>
+          <div id="seat-map-container">
+            <div class="seat-grid" id="seat-grid"></div>
+          </div>
+          <div class="seat-legend">
+            <div class="legend-item"><div class="legend-dot ld-disp"></div>Disponible</div>
+            <div class="legend-item"><div class="legend-dot ld-vend"></div>Vendido</div>
+            <div class="legend-item"><div class="legend-dot ld-sel"></div>Seleccionado</div>
+          </div>
+          <div class="flex-between">
+            <div class="text-muted">
+              <span id="selected-count">0</span> asiento(s) seleccionado(s)
+              — Total: <strong id="selected-total" style="color:var(--accent)">$0.00</strong>
+            </div>
+            <button class="btn-primary" id="btn-comprar" onclick="comprarBoletos()" disabled>
+              Ver Boletos
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- ADMIN: PELÍCULAS                                             -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <div class="section" id="section-admin-peliculas">
+      <div class="page-title">Películas <span>— Administración</span></div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="p-listar">Listar</button>
+        <button class="tab-btn" data-tab="p-crear">Nueva</button>
+        <button class="tab-btn" data-tab="p-editar">Editar</button>
+        <button class="tab-btn" data-tab="p-eliminar">Eliminar</button>
+        <button class="tab-btn" data-tab="p-poster">Poster</button>
+      </div>
+
+      <!-- Listar -->
+      <div class="tab-panel active" id="tab-p-listar">
+        <button class="btn-secondary btn-sm" onclick="loadPeliculas()">↻ Actualizar</button>
+        <div class="mt-1 table-wrap" id="tabla-peliculas">
+          <div class="empty-state"><div class="es-icon">🎞</div>Cargando...</div>
+        </div>
+      </div>
+
+      <!-- Crear -->
+      <div class="tab-panel" id="tab-p-crear">
+        <div class="card">
+          <div style="display:flex; gap:1.5rem; align-items:flex-start; flex-wrap:wrap;">
+
+            <!-- Poster upload lateral -->
+            <div style="flex-shrink:0;">
+              <label>Poster</label>
+              <div class="poster-upload-zone" id="create-poster-zone"
+                   style="width:296px;height:432px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.4rem;">
+                <input type="file" id="create-poster-input" accept="image/jpeg,image/png,image/webp"
+                       onchange="previewCreatePoster(this)">
+                <img id="create-poster-preview"
+                     style="display:none;width:100%;height:100%;object-fit:cover;border-radius:3px;pointer-events:none;">
+                <div id="create-poster-hint" style="pointer-events:none;text-align:center;padding:0.5rem;">
+                  <div style="font-size:1.6rem;color:var(--border);margin-bottom:0.3rem;">＋</div>
+                  <div style="font-size:0.65rem;color:var(--muted);font-family:var(--sans);font-weight:600;line-height:1.4;">
+                    Poster<br><span style="font-weight:400;">JPG · PNG · WebP</span>
+                  </div>
+                </div>
+              </div>
+              <button class="btn-secondary btn-sm" id="create-poster-clear"
+                      style="display:none;margin-top:0.4rem;width:296px;"
+                      onclick="clearCreatePoster()">✕ Quitar</button>
+            </div>
+
+            <!-- Campos del formulario -->
+            <div style="flex:1;min-width:240px;">
+              <div class="form-grid">
+                <div class="field"><label>Título</label><input id="p-titulo" placeholder="Nombre de la película"></div>
+                <div class="field"><label>Género</label>
+                  <select id="p-genero">
+                    <option>Acción</option><option>Anime</option><option>Comedia</option>
+                    <option>Drama</option><option>Terror</option><option>Ciencia Ficción</option>
+                    <option>Animación</option><option>Romance</option><option>Thriller</option>
+                    <option>Documental</option>
+                  </select>
+                </div>
+                <div class="field"><label>Duración (min)</label><input id="p-duracion" type="number" min="1" value="120"></div>
+                <div class="field"><label>Clasificación</label>
+                  <select id="p-clasificacion">
+                    <option value="AA">AA — Todo público</option>
+                    <option value="A">A — Público general</option>
+                    <option value="B" selected>B — Mayores de 12</option>
+                    <option value="B-15">B-15 — Mayores de 15</option>
+                    <option value="C">C — Mayores de 18</option>
+                    <option value="D">D — Adultos</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>Descripción</label>
+                <textarea id="p-descripcion" rows="3" placeholder="Sinopsis breve…"></textarea>
+              </div>
+              <div class="btn-group">
+                <button class="btn-primary" onclick="crearPelicula()">Crear Película</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Editar -->
+      <div class="tab-panel" id="tab-p-editar">
+        <div class="card">
+          <div class="field"><label>Seleccionar película</label>
+            <select id="p-edit-sel" onchange="loadPeliculaEdit()">
+              <option value="">— selecciona —</option>
+            </select>
+          </div>
+          <div id="p-edit-form" style="display:none;">
+            <div class="form-grid">
+              <div class="field"><label>Título</label><input id="pe-titulo"></div>
+              <div class="field"><label>Género</label><input id="pe-genero"></div>
+              <div class="field"><label>Duración (min)</label><input id="pe-duracion" type="number"></div>
+              <div class="field"><label>Clasificación</label>
+                <select id="pe-clasificacion">
+                  <option value="AA">AA</option><option value="A">A</option><option value="B">B</option>
+                  <option value="B-15">B-15</option><option value="C">C</option><option value="D">D</option>
+                </select>
+              </div>
+              <div class="field"><label>Activa</label>
+                <select id="pe-activa"><option value="true">Sí</option><option value="false">No</option></select>
+              </div>
+            </div>
+            <div class="field"><label>Descripción</label><textarea id="pe-descripcion" rows="8"></textarea></div>
+            <div class="btn-group"><button class="btn-primary" onclick="editarPelicula()">Guardar Cambios</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Eliminar -->
+      <div class="tab-panel" id="tab-p-eliminar">
+        <div class="card">
+          <div class="field"><label>Seleccionar película a eliminar</label>
+            <select id="p-del-sel">
+              <option value="">— selecciona —</option>
+            </select>
+          </div>
+          <div class="btn-group">
+            <button class="btn-danger" onclick="eliminarPelicula()">Eliminar Película</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Poster -->
+      <div class="tab-panel" id="tab-p-poster">
+        <div class="card">
+          <div class="field"><label>Seleccionar película</label>
+            <select id="p-poster-sel" onchange="loadPosterPanel()">
+              <option value="">— selecciona —</option>
+            </select>
+          </div>
+          <div id="poster-panel" style="display:none;">
+            <hr class="divider">
+            <div style="display:flex; gap:1.5rem; align-items:flex-start; flex-wrap:wrap;">
+              <!-- Vista actual -->
+              <div>
+                <div style="font-size:0.72rem;color:var(--muted);font-family:var(--sans);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.5rem;">Poster actual</div>
+                <div class="poster-preview-wrap" id="poster-current-wrap">
+                  <div class="poster-preview-placeholder" id="poster-placeholder">🎬</div>
+                </div>
+              </div>
+              <!-- Upload -->
+              <div style="flex:1; min-width:220px;">
+                <div style="font-size:0.72rem;color:var(--muted);font-family:var(--sans);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.5rem;">Subir / reemplazar</div>
+                <div class="poster-upload-zone" id="poster-drop-zone">
+                  <input type="file" id="poster-file-input" accept="image/jpeg,image/png,image/webp"
+                         onchange="previewPosterFile(this)">
+                  <div class="poster-upload-hint" id="poster-upload-hint">
+                    <strong>Arrastra o haz clic para seleccionar</strong>
+                    JPEG · PNG · WebP — máx. 5 MB
+                  </div>
+                  <img id="poster-file-preview" style="display:none;max-width:100%;max-height:200px;border-radius:4px;margin-top:0.75rem;">
+                </div>
+                <div class="btn-group">
+                  <button class="btn-primary" id="btn-upload-poster" onclick="subirPoster()" disabled>
+                    Subir Poster
+                  </button>
+                  <button class="btn-danger" id="btn-del-poster" onclick="eliminarPoster()" style="display:none;">
+                    Quitar Poster
+                  </button>
+                </div>
+                <div id="poster-result" class="mt-1"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- ADMIN: SALAS                                                 -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <div class="section" id="section-admin-salas">
+      <div class="page-title">Salas <span>— Administración</span></div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="s-listar">Listar</button>
+        <button class="tab-btn" data-tab="s-crear">Nueva</button>
+        <button class="tab-btn" data-tab="s-editar">Editar</button>
+        <button class="tab-btn" data-tab="s-eliminar">Eliminar</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-s-listar">
+        <button class="btn-secondary btn-sm" onclick="loadSalas()">↻ Actualizar</button>
+        <div class="mt-1 table-wrap" id="tabla-salas"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-s-crear">
+        <div class="card">
+          <div class="form-grid">
+            <div class="field"><label>Número de sala</label>
+              <input id="s-numero" type="number" min="1" max="99" value="1" oninput="updateSalaNombre()">
+            </div>
+            <div class="field"><label>Tipo de sala</label>
+              <select id="s-tipo" onchange="updateSalaNombre()">
+                <option value="Estándar">Estándar</option>
+                <option value="VIP">VIP</option>
+                <option value="IMAX">IMAX</option>
+                <option value="4DX">4DX</option>
+                <option value="Dolby">Dolby</option>
+                <option value="3D">3D</option>
+                <option value="Infantil">Infantil</option>
+              </select>
+            </div>
+            <div class="field"><label>Nombre generado</label>
+              <input id="s-nombre" value="Sala 1 — Estándar" readonly
+                     style="color:var(--muted);cursor:default;">
+            </div>
+            <div class="field"><label>Filas (A–Z)</label>
+              <input id="s-filas" type="number" min="1" max="26" value="8">
+            </div>
+            <div class="field"><label>Columnas por fila</label>
+              <input id="s-columnas" type="number" min="1" max="30" value="10">
+            </div>
+          </div>
+          <div class="text-muted mt-1">Capacidad total: <strong id="s-capacidad-preview">80</strong> asientos</div>
+          <div class="btn-group"><button class="btn-primary" onclick="crearSala()">Crear Sala</button></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-s-editar">
+        <div class="card">
+          <div class="field"><label>Seleccionar sala</label>
+            <select id="s-edit-sel" onchange="loadSalaEdit()">
+              <option value="">— selecciona —</option>
+            </select>
+          </div>
+          <div id="s-edit-form" style="display:none;">
+            <div class="form-grid">
+              <div class="field"><label>Nombre</label><input id="se-nombre"></div>
+              <div class="field"><label>Filas</label><input id="se-filas" type="number" min="1" max="26"></div>
+              <div class="field"><label>Columnas</label><input id="se-columnas" type="number" min="1" max="30"></div>
+              <div class="field"><label>Activa</label>
+                <select id="se-activa"><option value="true">Sí</option><option value="false">No</option></select>
+              </div>
+            </div>
+            <div class="btn-group"><button class="btn-primary" onclick="editarSala()">Guardar Cambios</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-s-eliminar">
+        <div class="card">
+          <div class="field"><label>Seleccionar sala a eliminar</label>
+            <select id="s-del-sel"><option value="">— selecciona —</option></select>
+          </div>
+          <div class="btn-group"><button class="btn-danger" onclick="eliminarSala()">Eliminar Sala</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- ADMIN: FUNCIONES                                             -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <div class="section" id="section-admin-funciones">
+      <div class="page-title">Funciones <span>— Administración</span></div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="f-listar">Listar</button>
+        <button class="tab-btn" data-tab="f-crear">Nueva</button>
+        <button class="tab-btn" data-tab="f-eliminar">Eliminar</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-f-listar">
+        <button class="btn-secondary btn-sm" onclick="loadFunciones()">↻ Actualizar</button>
+        <div class="mt-1 table-wrap" id="tabla-funciones"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-f-crear">
+        <div class="card">
+          <div id="semana-info" class="alert alert-info" style="margin-bottom:1rem;font-size:0.8rem;"></div>
+          <div class="form-grid">
+            <div class="field"><label>Película</label>
+              <select id="f-pelicula"><option value="">— selecciona —</option></select>
+            </div>
+            <div class="field"><label>Sala</label>
+              <select id="f-sala"><option value="">— selecciona —</option></select>
+            </div>
+            <div class="field"><label>Fecha (semana actual)</label>
+              <input id="f-fecha" type="date">
+            </div>
+            <div class="field"><label>Hora de inicio (10:00–22:00)</label>
+              <input id="f-hora" type="time" min="10:00" max="21:59" step="1800" value="14:00">
+            </div>
+            <div class="field"><label>Precio ($)</label>
+              <input id="f-precio" type="number" min="0" step="5" value="90">
+            </div>
+          </div>
+          <div class="btn-group"><button class="btn-primary" onclick="crearFuncion()">Crear Función</button></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-f-eliminar">
+        <div class="card">
+          <div class="field"><label>Seleccionar función a eliminar</label>
+            <select id="f-del-sel"><option value="">— selecciona —</option></select>
+          </div>
+          <div class="btn-group"><button class="btn-danger" onclick="eliminarFuncion()">Eliminar Función</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- ADMIN: BOLETOS                                               -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <div class="section" id="section-admin-boletos">
+      <div class="page-title">Boletos <span>— Administración</span></div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="b-generar">Generar</button>
+        <button class="tab-btn" data-tab="b-ver">Ver asientos</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-b-generar">
+        <div class="card">
+          <p class="text-muted" style="margin-bottom:1rem;">
+            Selecciona una función y genera todos los boletos (un boleto por asiento de la sala).
+            Solo puede ejecutarse una vez por función.
+          </p>
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="field">
+              <label>Película</label>
+              <select id="b-gen-pelicula" onchange="onBGenPeliculaChange()">
+                <option value="">— selecciona —</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Día</label>
+              <select id="b-gen-dia" onchange="onBGenDiaChange()" disabled>
+                <option value="">— selecciona pelicula —</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Función</label>
+              <select id="b-gen-funcion" disabled>
+                <option value="">— selecciona día —</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn-primary" onclick="generarBoletos()">Generar Boletos</button>
+          </div>
+          <div id="b-gen-result" class="mt-1"></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-b-ver">
+        <div class="card">
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="field">
+              <label>Película</label>
+              <select id="b-ver-pelicula" onchange="onBVerPeliculaChange()">
+                <option value="">— selecciona —</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Día</label>
+              <select id="b-ver-dia" onchange="onBVerDiaChange()" disabled>
+                <option value="">— selecciona pelicula —</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Función</label>
+              <select id="b-ver-funcion" onchange="loadBoletosAdmin()" disabled>
+                <option value="">— selecciona día —</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="b-admin-map"></div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- CONFIG                                                       -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <div class="section" id="section-config">
+      <div class="page-title">Configuración</div>
+      <div class="card">
+        <div class="field"><label>URL de la API</label>
+          <input id="cfg-api-url" value="http://localhost:8003">
+        </div>
+        <div class="btn-group">
+          <button class="btn-primary" onclick="saveConfig()">Guardar</button>
+          <button class="btn-secondary" onclick="testApi()">Probar conexión</button>
+        </div>
+        <div id="cfg-result" class="mt-1"></div>
+      </div>
+      <div class="card">
+        <div style="font-family:var(--sans);font-weight:700;margin-bottom:0.5rem;">Sobre la arquitectura</div>
+        <div class="text-muted" style="line-height:1.7;">
+          Este sistema usa <strong>CORBA (omniORB)</strong> como middleware distribuido,
+          con un servidor Python que persiste en <strong>MongoDB</strong>,
+          expuesto vía <strong>FastAPI REST</strong> en el puerto 8003.
+          Esta interfaz HTML se comunica con la API mediante <code>fetch()</code>,
+          reemplazando Streamlit para mayor control del diseño.
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── Película detail modal ── -->
+<div class="peli-modal-overlay" id="peli-modal-overlay" onclick="closePeliModal(event)">
+  <div class="peli-modal" id="peli-modal">
+    <img id="peli-modal-img" class="peli-modal-poster" src="" alt=""
+         onerror="this.style.display='none';document.getElementById('peli-modal-img-ph').style.display='flex'">
+    <div class="peli-modal-poster-ph" id="peli-modal-img-ph" style="display:none;">🎬</div>
+    <div class="peli-modal-body">
+      <div class="peli-modal-titulo" id="peli-modal-titulo">—</div>
+      <div class="peli-modal-tags" id="peli-modal-tags"></div>
+      <div class="peli-modal-desc" id="peli-modal-desc">Sin descripción.</div>
+      <button class="peli-modal-close" onclick="closePeliModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Ticket Overlay ── -->
+<div class="ticket-overlay" id="ticket-overlay">
+  <div class="tickets-wrapper" id="tickets-wrapper"></div>
+  <div style="display:flex;gap:0.75rem;">
+    <button class="btn-primary" onclick="window.print()">Imprimir</button>
+    <button class="close-tickets-btn" onclick="closeTickets()">Cerrar</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════════════════ */
+let API = localStorage.getItem('cine_api') || 'http://localhost:8003';
+let selectedDay = null;
+let currentFuncion = null;
+let selectedSeats = [];
+let allBoletos = [];
+
+/* ══════════════════════════════════════════════════════════════════════
+   NAV
+══════════════════════════════════════════════════════════════════════ */
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', () => {
+    document.querySelectorAll('nav a').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+    const sec = 'section-' + a.dataset.section;
+    document.getElementById(sec).classList.add('active');
+    onSectionEnter(a.dataset.section);
+  });
+});
+
+document.querySelectorAll('.tabs').forEach(tabs => {
+  tabs.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const container = btn.closest('.section') || btn.closest('.card') || document;
+      container.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const panelId = 'tab-' + btn.dataset.tab;
+      tabs.parentElement.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(panelId).classList.add('active');
+    });
+  });
+});
+
+function onSectionEnter(section) {
+  if (section === 'funciones-publico') buildDaySelector();
+  if (section === 'admin-peliculas')   { loadPeliculas(); populatePeliculaSelects(); }
+  if (section === 'admin-salas')       { loadSalas(); populateSalaSelects(); }
+  if (section === 'admin-funciones')   { loadFunciones(); populateFuncionCrear(); }
+  if (section === 'admin-boletos')     populateFuncionBoletos();
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   API HELPERS
+══════════════════════════════════════════════════════════════════════ */
+async function api(path, opts={}) {
+  const url = API + path;
+  const res = await fetch(url, { headers: {'Content-Type':'application/json'}, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+  return data;
+}
+const get  = p => api(p);
+const post = (p,d) => api(p, { method:'POST',  body: JSON.stringify(d) });
+const put  = (p,d) => api(p, { method:'PUT',   body: JSON.stringify(d) });
+const del  = p     => api(p, { method:'DELETE' });
+
+function showMsg(msg, type='success') {
+  const bar = document.getElementById('msg-bar');
+  bar.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  setTimeout(() => bar.innerHTML = '', 4000);
+}
+
+async function checkApi() {
+  const dot = document.getElementById('api-dot');
+  document.getElementById('api-url').textContent = API;
+  try {
+    await api('/peliculas');
+    dot.className = 'api-dot ok';
+  } catch {
+    dot.className = 'api-dot err';
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   CONFIG
+══════════════════════════════════════════════════════════════════════ */
+function saveConfig() {
+  API = document.getElementById('cfg-api-url').value.trim().replace(/\/$/, '');
+  localStorage.setItem('cine_api', API);
+  document.getElementById('api-url').textContent = API;
+  checkApi();
+  document.getElementById('cfg-result').innerHTML = '<div class="alert alert-success">URL guardada.</div>';
+}
+async function testApi() {
+  const el = document.getElementById('cfg-result');
+  el.innerHTML = '<span class="spinner"></span> Probando...';
+  try {
+    await api('/peliculas');
+    el.innerHTML = '<div class="alert alert-success">Conexión exitosa ✓</div>';
+    document.getElementById('api-dot').className = 'api-dot ok';
+  } catch (e) {
+    el.innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`;
+    document.getElementById('api-dot').className = 'api-dot err';
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   DAY SELECTOR
+══════════════════════════════════════════════════════════════════════ */
+async function buildDaySelector() {
+  const container = document.getElementById('day-selector');
+  const today = new Date().toISOString().split('T')[0];
+  const semana = await get('/semana').catch(() => null);
+  if (!semana) return;
+  const dias = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  container.innerHTML = '';
+  semana.dias.forEach((d, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'day-btn' + (d === today ? ' today' : '') + (d === selectedDay ? ' active' : '');
+    const [,mm,dd] = d.split('-');
+    btn.innerHTML = `<strong>${dias[i]}</strong><br><span style="font-weight:400">${dd}/${mm}</span>`;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedDay = d;
+      loadFuncionesDia(d);
+    });
+    container.appendChild(btn);
+  });
+  if (!selectedDay) {
+    selectedDay = today;
+    container.querySelectorAll('.day-btn').forEach((b, i) => {
+      if (semana.dias[i] === today) b.classList.add('active');
+    });
+    loadFuncionesDia(today);
+  }
+}
+
+async function loadFuncionesDia(fecha) {
+  const list = document.getElementById('funciones-dia-list');
+  list.innerHTML = '<div class="empty-state"><span class="spinner"></span> Cargando funciones...</div>';
+  closeSeatMap();
+  try {
+    const [funciones, peliculas] = await Promise.all([
+      get('/funciones/dia/' + fecha),
+      get('/peliculas').catch(() => [])
+    ]);
+
+    if (!funciones.length) {
+      list.innerHTML = '<div class="empty-state"><div class="es-icon">🎞</div>Sin funciones programadas para este día.</div>';
+      return;
+    }
+
+    // Mapa rápido id→pelicula
+    const pelMap = {};
+    peliculas.forEach(p => pelMap[p.id] = p);
+
+    // Agrupar por película
+    const agrupado = {};
+    funciones.forEach(f => {
+      if (!agrupado[f.pelicula_id]) {
+        const pel = pelMap[f.pelicula_id] || {};
+        agrupado[f.pelicula_id] = {
+          pelicula_id:     f.pelicula_id,
+          pelicula_titulo: f.pelicula_titulo,
+          clasificacion:   pel.clasificacion || '—',
+          duracion_min:    pel.duracion_min  || '—',
+          funciones: []
+        };
+      }
+      agrupado[f.pelicula_id].funciones.push(f);
+    });
+
+    const cards = Object.values(agrupado).map(p => `
+      <div class="funcion-admin-card">
+        <div class="funcion-admin-poster">
+          <img src="${API}/peliculas/${p.pelicula_id}/poster"
+               style="width:100%;height:100%;object-fit:cover;border-radius:4px;"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:2rem;color:var(--border);border:1px dashed var(--border);border-radius:4px;">🎬</div>
+        </div>
+        <div class="funcion-admin-info">
+          <div class="funcion-admin-titulo">${p.pelicula_titulo}</div>
+          <div class="funcion-admin-meta">
+            <span class="badge badge-gray">${p.clasificacion}</span>
+            <span class="badge badge-gray">${p.duracion_min} min</span>
+          </div>
+          <div class="funcion-admin-horarios">
+            ${p.funciones.map(f => `
+              <div class="funcion-admin-horario" style="cursor:pointer;"
+                   id="fc-${f.id}"
+                   onclick="selectFuncion(${JSON.stringify(f).replace(/"/g,'&quot;')})">
+                <span class="funcion-admin-hora">🕐 ${f.hora_inicio}</span>
+                <span class="text-muted" style="font-size:0.75rem;">${f.sala_nombre}</span>
+                <span style="margin-left:auto;color:var(--accent);font-family:var(--sans);font-weight:700;font-size:0.85rem;">$${f.precio.toFixed(2)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    list.innerHTML = `<div class="funciones-dia-block" style="display:grid;">${cards}</div>`;
+
+  } catch(e) {
+    list.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+async function selectFuncion(f) {
+  document.querySelectorAll('.funcion-admin-horario').forEach(c => c.style.borderColor = '');
+  const card = document.getElementById('fc-' + f.id);
+  if (card) card.style.borderColor = 'var(--accent)';
+  currentFuncion = f;
+  selectedSeats = [];
+  document.getElementById('seat-panel').style.display = 'block';
+  document.getElementById('seat-funcion-title').textContent = f.pelicula_titulo;
+  document.getElementById('seat-funcion-meta').textContent =
+    `${f.sala_nombre}  ·  ${f.fecha}  ·  ${f.hora_inicio}  ·  $${f.precio.toFixed(2)}`;
+  await loadSeatMap(f.id);
+  document.getElementById('seat-panel').scrollIntoView({ behavior: 'smooth' });
+}
+
+function closeSeatMap() {
+  document.getElementById('seat-panel').style.display = 'none';
+  document.querySelectorAll('.funcion-card').forEach(c => c.classList.remove('selected-funcion'));
+  selectedSeats = [];
+  currentFuncion = null;
+}
+
+async function loadSeatMap(funcion_id) {
+  const grid = document.getElementById('seat-grid');
+  grid.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem;"><span class="spinner"></span> Cargando asientos...</div>';
+  try {
+    allBoletos = await get('/boletos/funcion/' + funcion_id);
+    if (!allBoletos.length) {
+      grid.innerHTML = '<div class="empty-state"><div class="es-icon">🎟</div>No hay boletos generados para esta función.<br><span class="text-muted">El administrador debe generarlos primero.</span></div>';
+      return;
+    }
+    renderSeatGrid(allBoletos);
+  } catch(e) {
+    grid.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+function renderSeatGrid(boletos) {
+  const grid = document.getElementById('seat-grid');
+  const rows = {};
+  boletos.forEach(b => {
+    if (!rows[b.fila]) rows[b.fila] = [];
+    rows[b.fila].push(b);
+  });
+  grid.innerHTML = '';
+  Object.keys(rows).sort().forEach(fila => {
+    const row = document.createElement('div');
+    row.className = 'seat-row';
+    const label = document.createElement('div');
+    label.className = 'row-label';
+    label.textContent = fila;
+    row.appendChild(label);
+    rows[fila].sort((a,b) => a.columna - b.columna).forEach(b => {
+      const seat = document.createElement('div');
+      const isSelected = selectedSeats.find(s => s.boleto_id === b.id);
+      seat.className = 'seat ' + (isSelected ? 'selected' : b.estado);
+      seat.title = `${b.fila}${b.columna} — ${b.estado}`;
+      seat.textContent = b.columna;
+      if (b.estado === 'disponible' || isSelected) {
+        seat.addEventListener('click', () => toggleSeat(b, seat));
+      }
+      row.appendChild(seat);
+    });
+    grid.appendChild(row);
+  });
+  updateSeatCount();
+}
+
+function toggleSeat(b, seatEl) {
+  const idx = selectedSeats.findIndex(s => s.boleto_id === b.id);
+  if (idx === -1) {
+    selectedSeats.push({ boleto_id: b.id, fila: b.fila, columna: b.columna });
+    seatEl.className = 'seat selected';
+  } else {
+    selectedSeats.splice(idx, 1);
+    seatEl.className = 'seat disponible';
+  }
+  updateSeatCount();
+}
+
+function updateSeatCount() {
+  const count = selectedSeats.length;
+  document.getElementById('selected-count').textContent = count;
+  const precio = currentFuncion ? currentFuncion.precio * count : 0;
+  document.getElementById('selected-total').textContent = '$' + precio.toFixed(2);
+  document.getElementById('btn-comprar').disabled = count === 0;
+}
+
+async function comprarBoletos() {
+  if (!selectedSeats.length) return;
+  try {
+    const ids = selectedSeats.map(s => s.boleto_id);
+    await post('/boletos/vender', { boleto_ids: ids });
+    showTicketOverlay();
+    await loadSeatMap(currentFuncion.id);
+    selectedSeats = [];
+    updateSeatCount();
+  } catch(e) {
+    showMsg(e.message, 'error');
+  }
+}
+
+function showTicketOverlay() {
+  const wrapper = document.getElementById('tickets-wrapper');
+  const dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const f = currentFuncion;
+  const fechaObj = new Date(f.fecha + 'T00:00:00');
+  const diaSemana = dias[fechaObj.getDay()];
+  wrapper.innerHTML = selectedSeats.map(s => `
+    <div class="ticket">
+      <div class="ticket-header">
+        <div class="ticket-logo">Cine<span>System</span></div>
+        <div class="ticket-clasificacion">${(f.clasificacion || 'B')}</div>
+      </div>
+      <div class="ticket-body">
+        <div class="ticket-titulo">${f.pelicula_titulo}</div>
+        <div class="ticket-meta">${f.genero || ''}</div>
+        <hr class="ticket-divider">
+        <div class="ticket-info-grid">
+          <div class="ticket-field">
+            <label>Fecha</label>
+            <span>${diaSemana} ${f.fecha}</span>
+          </div>
+          <div class="ticket-field">
+            <label>Hora</label>
+            <span>${f.hora_inicio} hrs</span>
+          </div>
+          <div class="ticket-field">
+            <label>Sala</label>
+            <span>${f.sala_nombre}</span>
+          </div>
+          <div class="ticket-field">
+            <label>Función</label>
+            <span>#${f.id}</span>
+          </div>
+        </div>
+        <div class="ticket-seat">
+          <div class="ticket-seat-label">Asiento</div>
+          <div class="ticket-seat-num">${s.fila}${s.columna}</div>
+        </div>
+      </div>
+      <div class="ticket-footer">
+        <div class="ticket-price">$${f.precio.toFixed(2)}</div>
+        <div class="ticket-id">Boleto #${s.boleto_id}</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('ticket-overlay').classList.add('show');
+}
+
+function closeTickets() {
+  document.getElementById('ticket-overlay').classList.remove('show');
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   PELÍCULAS
+══════════════════════════════════════════════════════════════════════ */
+let _createPosterFile = null;
+
+function previewCreatePoster(input) {
+  const file = input.files[0];
+  if (!file) return;
+  _createPosterFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('create-poster-preview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('create-poster-hint').style.display = 'none';
+    document.getElementById('create-poster-clear').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearCreatePoster() {
+  _createPosterFile = null;
+  document.getElementById('create-poster-input').value = '';
+  document.getElementById('create-poster-preview').style.display = 'none';
+  document.getElementById('create-poster-hint').style.display = 'flex';
+  document.getElementById('create-poster-clear').style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const zone = document.getElementById('create-poster-zone');
+  if (zone) {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const dt = new DataTransfer(); dt.items.add(file);
+        const input = document.getElementById('create-poster-input');
+        input.files = dt.files;
+        previewCreatePoster(input);
+      }
+    });
+  }
+
+  const zone2 = document.getElementById('poster-drop-zone');
+  if (zone2) {
+    zone2.addEventListener('dragover', e => { e.preventDefault(); zone2.classList.add('drag-over'); });
+    zone2.addEventListener('dragleave', () => zone2.classList.remove('drag-over'));
+    zone2.addEventListener('drop', e => {
+      e.preventDefault(); zone2.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const dt = new DataTransfer(); dt.items.add(file);
+        const input = document.getElementById('poster-file-input');
+        input.files = dt.files;
+        previewPosterFile(input);
+      }
+    });
+  }
+});
+
+async function loadPeliculas() {
+  const el = document.getElementById('tabla-peliculas');
+  try {
+    const data = await get('/peliculas');
+    if (!data.length) { el.innerHTML = '<div class="empty-state"><div class="es-icon">🎞</div>Sin películas registradas.</div>'; return; }
+    el.innerHTML = `<table><thead><tr>
+      <th style="width:310px;">Poster</th><th>Título</th><th style="width:200px;">Género</th><th style="width:180px;">Duración</th><th style="width:200px;">Clasificación</th><th style="width:180px;">Estado</th>
+    </tr></thead><tbody>` +
+    data.map(p => {
+      const pJson = JSON.stringify(p).replace(/"/g, '&quot;');
+      return `<tr>
+        <td style="padding:6px 10px;vertical-align:top;">
+          <img src="${API}/peliculas/${p.id}/poster" class="mini-poster"
+               onclick="openPeliModal(${pJson})"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'">
+          <span class="mini-poster-ph" style="display:none;" onclick="openPeliModal(${pJson})" title="Sin poster">🎬</span>
+        </td>
+        <td style="vertical-align:middle;"><strong>${p.titulo}</strong></td>
+        <td style="vertical-align:middle;">${p.genero}</td>
+        <td style="vertical-align:middle;">${p.duracion_min} min</td>
+        <td style="vertical-align:middle;"><span class="badge badge-gray">${p.clasificacion}</span></td>
+        <td style="vertical-align:middle;"><span class="badge ${p.activa ? 'badge-green' : 'badge-red'}">${p.activa ? 'Activa' : 'Inactiva'}</span></td>
+      </tr>`;
+    }).join('') + '</tbody></table>';
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+async function populatePeliculaSelects() {
+  const data = await get('/peliculas').catch(() => []);
+  ['p-edit-sel','p-del-sel','p-poster-sel'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="">— selecciona —</option>' +
+      data.map(p => `<option value="${p.id}">${p.titulo}</option>`).join('');
+  });
+  window._peliculas = data;
+}
+
+function loadPeliculaEdit() {
+  const id = parseInt(document.getElementById('p-edit-sel').value);
+  const p = (window._peliculas || []).find(x => x.id === id);
+  if (!p) { document.getElementById('p-edit-form').style.display='none'; return; }
+  document.getElementById('p-edit-form').style.display='block';
+  document.getElementById('pe-titulo').value = p.titulo;
+  document.getElementById('pe-genero').value = p.genero;
+  document.getElementById('pe-duracion').value = p.duracion_min;
+  document.getElementById('pe-clasificacion').value = p.clasificacion;
+  document.getElementById('pe-descripcion').value = p.descripcion;
+  document.getElementById('pe-activa').value = p.activa ? 'true' : 'false';
+}
+
+async function crearPelicula() {
+  try {
+    const d = {
+      titulo:        document.getElementById('p-titulo').value,
+      genero:        document.getElementById('p-genero').value,
+      duracion_min:  parseInt(document.getElementById('p-duracion').value),
+      clasificacion: document.getElementById('p-clasificacion').value,
+      descripcion:   document.getElementById('p-descripcion').value,
+    };
+    const r = await post('/peliculas', d);
+    const newId = r.id;
+
+    if (_createPosterFile) {
+      const form = new FormData();
+      form.append('file', _createPosterFile);
+      const res = await fetch(`${API}/peliculas/${newId}/poster`, { method: 'POST', body: form });
+      if (res.ok) {
+        showMsg(`✓ Película creada con ID ${newId} — poster subido correctamente`);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showMsg(`✓ Película creada (ID ${newId}) pero el poster falló: ${err.detail || ''}`, 'info');
+      }
+      clearCreatePoster();
+    } else {
+      showMsg(`✓ Película creada con ID ${newId}`);
+    }
+
+    document.getElementById('p-titulo').value = '';
+    document.getElementById('p-descripcion').value = '';
+
+    await populatePeliculaSelects();
+    await loadPeliculas();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+async function editarPelicula() {
+  const id = parseInt(document.getElementById('p-edit-sel').value);
+  if (!id) return;
+  try {
+    await put(`/peliculas/${id}`, {
+      titulo: document.getElementById('pe-titulo').value,
+      genero: document.getElementById('pe-genero').value,
+      duracion_min: parseInt(document.getElementById('pe-duracion').value),
+      clasificacion: document.getElementById('pe-clasificacion').value,
+      descripcion: document.getElementById('pe-descripcion').value,
+      activa: document.getElementById('pe-activa').value === 'true',
+    });
+    showMsg('✓ Película actualizada');
+    await loadPeliculas(); await populatePeliculaSelects();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+async function eliminarPelicula() {
+  const id = parseInt(document.getElementById('p-del-sel').value);
+  if (!id || !confirm('¿Eliminar esta película?')) return;
+  try {
+    await del('/peliculas/' + id);
+    showMsg('✓ Película eliminada');
+    await loadPeliculas(); await populatePeliculaSelects();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   SALAS
+══════════════════════════════════════════════════════════════════════ */
+document.getElementById('s-filas').addEventListener('input', updateCapacidadPreview);
+document.getElementById('s-columnas').addEventListener('input', updateCapacidadPreview);
+
+function updateCapacidadPreview() {
+  const f = parseInt(document.getElementById('s-filas').value) || 0;
+  const c = parseInt(document.getElementById('s-columnas').value) || 0;
+  document.getElementById('s-capacidad-preview').textContent = f * c;
+}
+
+function updateSalaNombre() {
+  const num  = document.getElementById('s-numero').value || '1';
+  const tipo = document.getElementById('s-tipo').value;
+  document.getElementById('s-nombre').value = `Sala ${num} — ${tipo}`;
+}
+
+async function loadSalas() {
+  const el = document.getElementById('tabla-salas');
+  try {
+    const data = await get('/salas');
+    if (!data.length) { el.innerHTML = '<div class="empty-state"><div class="es-icon">🏛</div>Sin salas registradas.</div>'; return; }
+    el.innerHTML = `<table><thead><tr>
+      <th>ID</th><th>Nombre</th><th>Filas</th><th>Columnas</th><th>Capacidad</th><th>Estado</th>
+    </tr></thead><tbody>` +
+    data.map(s => `<tr>
+      <td>${s.id}</td>
+      <td><strong>${s.nombre}</strong></td>
+      <td>${s.filas}</td>
+      <td>${s.columnas}</td>
+      <td>${s.filas * s.columnas} asientos</td>
+      <td><span class="badge ${s.activa ? 'badge-green' : 'badge-red'}">${s.activa ? 'Activa' : 'Inactiva'}</span></td>
+    </tr>`).join('') + '</tbody></table>';
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+async function populateSalaSelects() {
+  const data = await get('/salas').catch(() => []);
+  ['s-edit-sel','s-del-sel'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="">— selecciona —</option>' +
+      data.map(s => `<option value="${s.id}">${s.nombre} (${s.filas}×${s.columnas})</option>`).join('');
+  });
+  window._salas = data;
+}
+
+function loadSalaEdit() {
+  const id = parseInt(document.getElementById('s-edit-sel').value);
+  const s = (window._salas || []).find(x => x.id === id);
+  if (!s) { document.getElementById('s-edit-form').style.display='none'; return; }
+  document.getElementById('s-edit-form').style.display='block';
+  document.getElementById('se-numero').value   = s.numero;
+  document.getElementById('se-tipo').value     = s.tipo;
+  document.getElementById('se-filas').value    = s.filas;
+  document.getElementById('se-columnas').value = s.columnas;
+  document.getElementById('se-activa').value   = s.activa ? 'true' : 'false';
+}
+
+async function crearSala() {
+  try {
+    const r = await post('/salas', {
+      nombre:   document.getElementById('s-nombre').value,
+      filas:    parseInt(document.getElementById('s-filas').value),
+      columnas: parseInt(document.getElementById('s-columnas').value),
+    });
+    showMsg(`✓ Sala creada con ID ${r.id}`);
+    await loadSalas(); await populateSalaSelects();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+async function editarSala() {
+  const id = parseInt(document.getElementById('s-edit-sel').value);
+  if (!id) return;
+  try {
+    await put(`/salas/${id}`, {
+      nombre:   document.getElementById('se-nombre').value,
+      filas:    parseInt(document.getElementById('se-filas').value),
+      columnas: parseInt(document.getElementById('se-columnas').value),
+      activa:   document.getElementById('se-activa').value === 'true',
+    });
+    showMsg('✓ Sala actualizada');
+    await loadSalas(); await populateSalaSelects();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+async function eliminarSala() {
+  const id = parseInt(document.getElementById('s-del-sel').value);
+  if (!id || !confirm('¿Eliminar esta sala?')) return;
+  try {
+    await del('/salas/' + id);
+    showMsg('✓ Sala eliminada');
+    await loadSalas(); await populateSalaSelects();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   FUNCIONES
+══════════════════════════════════════════════════════════════════════ */
+async function populateFuncionCrear() {
+  const [peliculas, salas, semana] = await Promise.all([
+    get('/peliculas').catch(() => []),
+    get('/salas').catch(() => []),
+    get('/semana').catch(() => null),
+  ]);
+  const pSel = document.getElementById('f-pelicula');
+  const sSel = document.getElementById('f-sala');
+  pSel.innerHTML = '<option value="">— selecciona —</option>' +
+    peliculas.map(p => `<option value="${p.id}">${p.titulo}</option>`).join('');
+  sSel.innerHTML = '<option value="">— selecciona —</option>' +
+    salas.map(s => `<option value="${s.id}">${s.nombre}</option>`).join('');
+  window._funciones_all = await get('/funciones').catch(() => []);
+  if (semana) {
+    document.getElementById('semana-info').textContent =
+      `Solo se permiten funciones entre ${semana.lunes} y ${semana.domingo}, de 10:00 a 22:00.`;
+    const fInput = document.getElementById('f-fecha');
+    fInput.min = semana.lunes;
+    fInput.max = semana.domingo;
+    if (!fInput.value) fInput.value = new Date().toISOString().split('T')[0];
+  }
+  await loadFunciones();
+  const fDelSel = document.getElementById('f-del-sel');
+  fDelSel.innerHTML = '<option value="">— selecciona —</option>' +
+    (window._funciones_all || []).map(f =>
+      `<option value="${f.id}">${f.pelicula_titulo} | ${f.sala_nombre} | ${f.fecha} ${f.hora_inicio}</option>`
+    ).join('');
+}
+
+    async function loadFunciones() {
+      const el = document.getElementById('tabla-funciones');
+      try {
+        const [data, peliculas] = await Promise.all([
+          get('/funciones'),
+          get('/peliculas').catch(() => [])
+        ]);
+        window._funciones_all = data;
+        window._peliculas = peliculas;
+
+        if (!data.length) {
+          el.innerHTML = '<div class="empty-state"><div class="es-icon">📅</div>Sin funciones registradas.</div>';
+          return;
+        }
+
+        // Mapa rápido id→pelicula
+        const pelMap = {};
+        peliculas.forEach(p => pelMap[p.id] = p);
+
+        // Agrupar por fecha
+        const porFecha = {};
+        data.forEach(f => {
+          if (!porFecha[f.fecha]) porFecha[f.fecha] = {};
+          if (!porFecha[f.fecha][f.pelicula_id]) {
+            const pel = pelMap[f.pelicula_id] || {};
+            porFecha[f.fecha][f.pelicula_id] = {
+              pelicula_id:     f.pelicula_id,
+              pelicula_titulo: f.pelicula_titulo,
+              clasificacion:   pel.clasificacion || '—',
+              duracion_min:    pel.duracion_min  || '—',
+              funciones: []
+            };
+          }
+          porFecha[f.fecha][f.pelicula_id].funciones.push(f);
+        });
+
+        const fechasOrdenadas = Object.keys(porFecha).sort();
+        const hoy = new Date().toISOString().split('T')[0];
+        const dias = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+        const btnsDia = fechasOrdenadas.map(fecha => {
+          const d = new Date(fecha + 'T00:00:00');
+          const esHoy = fecha === hoy;
+          return `<button class="day-btn ${esHoy ? 'today' : ''}" data-fecha="${fecha}"
+                          onclick="filtrarFuncionesDia('${fecha}')">
+            <strong>${dias[d.getDay()]}</strong><br>
+            <span style="font-weight:400">${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}</span>
+          </button>`;
+        }).join('');
+
+        const bloquesDia = fechasOrdenadas.map(fecha => {
+          const peliculas = Object.values(porFecha[fecha]);
+          const cards = peliculas.map(p => `
+            <div class="funcion-admin-card">
+              <div class="funcion-admin-poster">
+                <img src="${API}/peliculas/${p.pelicula_id}/poster"
+                     style="width:100%;height:100%;object-fit:cover;border-radius:4px;"
+                     onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:2rem;color:var(--border);border:1px dashed var(--border);border-radius:4px;">🎬</div>
+              </div>
+              <div class="funcion-admin-info">
+                <div class="funcion-admin-titulo">${p.pelicula_titulo}</div>
+                <div class="funcion-admin-meta">
+                  <span class="badge badge-gray">${p.clasificacion}</span>
+                  <span class="badge badge-gray">${p.duracion_min} min</span>
+                </div>
+                <div class="funcion-admin-horarios">
+                  ${p.funciones.map(f => `
+                    <div class="funcion-admin-horario">
+                      <span class="funcion-admin-hora"> ${f.hora_inicio}</span>
+                      <span class="text-muted" style="font-size:0.75rem;">${f.sala_nombre}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `).join('');
+          // Todos ocultos por defecto, filtrarFuncionesDia los mostrará
+          return `<div class="funciones-dia-block" id="fblock-${fecha}" style="display:none;">${cards}</div>`;
+        }).join('');
+
+        el.innerHTML = `
+          <div class="day-selector" style="margin-bottom:1.25rem;">${btnsDia}</div>
+          <div id="funciones-admin-content">${bloquesDia}</div>`;
+
+        // Activar día correcto DESPUÉS de insertar el HTML
+        const diaActivo = fechasOrdenadas.includes(hoy) ? hoy : fechasOrdenadas[0];
+        filtrarFuncionesDia(diaActivo);
+
+      } catch(e) {
+        el.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+      }
+    }
+
+    function filtrarFuncionesDia(fecha) {
+      document.querySelectorAll('#tabla-funciones .day-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.fecha === fecha);
+      });
+      document.querySelectorAll('.funciones-dia-block').forEach(b => {
+        b.style.display = b.id === `fblock-${fecha}` ? 'grid' : 'none';
+      });
+    }
+
+async function crearFuncion() {
+  try {
+    const r = await post('/funciones', {
+      pelicula_id: parseInt(document.getElementById('f-pelicula').value),
+      sala_id:     parseInt(document.getElementById('f-sala').value),
+      fecha:       document.getElementById('f-fecha').value,
+      hora_inicio: document.getElementById('f-hora').value,
+      precio:      parseFloat(document.getElementById('f-precio').value),
+    });
+    showMsg(`✓ Función creada con ID ${r.id}`);
+    await populateFuncionCrear();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+async function eliminarFuncion() {
+  const id = parseInt(document.getElementById('f-del-sel').value);
+  if (!id || !confirm('¿Eliminar esta función y sus boletos?')) return;
+  try {
+    await del('/funciones/' + id);
+    showMsg('✓ Función eliminada');
+    await populateFuncionCrear();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   BOLETOS
+══════════════════════════════════════════════════════════════════════ */
+    async function populateFuncionBoletos() {
+      const data = await get('/funciones').catch(() => []);
+      window._boletos_funciones = data;
+
+      // Películas únicas
+      const pelMap = {};
+      data.forEach(f => { if (!pelMap[f.pelicula_id]) pelMap[f.pelicula_id] = f.pelicula_titulo; });
+
+      const pelOpts = '<option value="">— selecciona —</option>' +
+        Object.entries(pelMap).map(([id, titulo]) => `<option value="${id}">${titulo}</option>`).join('');
+
+      document.getElementById('b-gen-pelicula').innerHTML = pelOpts;
+      document.getElementById('b-ver-pelicula').innerHTML = pelOpts;
+
+      // Reset cascada
+      ['b-gen-dia','b-ver-dia'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = '<option value="">— selecciona película —</option>';
+        el.disabled = true;
+      });
+      ['b-gen-funcion','b-ver-funcion'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = '<option value="">— selecciona día —</option>';
+        el.disabled = true;
+      });
+      document.getElementById('b-admin-map').innerHTML = '';
+    }
+
+    function _fillDias(peliculaSelId, diaSelId, funcionSelId) {
+      const pelId = parseInt(document.getElementById(peliculaSelId).value);
+      const diaSel = document.getElementById(diaSelId);
+      const funSel = document.getElementById(funcionSelId);
+
+      funSel.innerHTML = '<option value="">— selecciona día —</option>';
+      funSel.disabled = true;
+
+      if (!pelId) {
+        diaSel.innerHTML = '<option value="">— selecciona película —</option>';
+        diaSel.disabled = true;
+        return;
+      }
+
+      const funciones = (window._boletos_funciones || []).filter(f => f.pelicula_id === pelId);
+      const diasUnicos = [...new Set(funciones.map(f => f.fecha))].sort();
+      const dias = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+      diaSel.innerHTML = '<option value="">— selecciona día —</option>' +
+        diasUnicos.map(fecha => {
+          const d = new Date(fecha + 'T00:00:00');
+          return `<option value="${fecha}">${dias[d.getDay()]} ${fecha}</option>`;
+        }).join('');
+      diaSel.disabled = false;
+    }
+
+    function _fillFunciones(peliculaSelId, diaSelId, funcionSelId) {
+      const pelId  = parseInt(document.getElementById(peliculaSelId).value);
+      const fecha  = document.getElementById(diaSelId).value;
+      const funSel = document.getElementById(funcionSelId);
+
+      if (!pelId || !fecha) {
+        funSel.innerHTML = '<option value="">— selecciona día —</option>';
+        funSel.disabled = true;
+        return;
+      }
+
+      const funciones = (window._boletos_funciones || [])
+        .filter(f => f.pelicula_id === pelId && f.fecha === fecha);
+
+      funSel.innerHTML = '<option value="">— selecciona función —</option>' +
+        funciones.map(f => `<option value="${f.id}">${f.hora_inicio} — ${f.sala_nombre}</option>`).join('');
+      funSel.disabled = false;
+    }
+
+    function onBGenPeliculaChange() { _fillDias('b-gen-pelicula', 'b-gen-dia', 'b-gen-funcion'); }
+    function onBGenDiaChange()      { _fillFunciones('b-gen-pelicula', 'b-gen-dia', 'b-gen-funcion'); }
+    function onBVerPeliculaChange() { _fillDias('b-ver-pelicula', 'b-ver-dia', 'b-ver-funcion'); document.getElementById('b-admin-map').innerHTML = ''; }
+    function onBVerDiaChange()      { _fillFunciones('b-ver-pelicula', 'b-ver-dia', 'b-ver-funcion'); document.getElementById('b-admin-map').innerHTML = ''; }
+
+async function generarBoletos() {
+  const id = parseInt(document.getElementById('b-gen-funcion').value);
+  if (!id) return;
+  const el = document.getElementById('b-gen-result');
+  el.innerHTML = '<span class="spinner"></span> Generando...';
+  try {
+    const r = await post(`/boletos/generar/${id}`, {});
+    el.innerHTML = `<div class="alert alert-success">✓ Se generaron ${r.generados} boletos correctamente.</div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+async function loadBoletosAdmin() {
+  const id = parseInt(document.getElementById('b-ver-funcion').value);
+  const el = document.getElementById('b-admin-map');
+  if (!id) { el.innerHTML = ''; return; }
+  try {
+    const boletos = await get('/boletos/funcion/' + id);
+    if (!boletos.length) { el.innerHTML = '<div class="empty-state"><div class="es-icon">🎟</div>Sin boletos generados.</div>'; return; }
+    const total = boletos.length;
+    const vendidos = boletos.filter(b => b.estado === 'vendido').length;
+    const disp = total - vendidos;
+    el.innerHTML = `
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:1rem;">
+          <div>
+            <span class="badge badge-green">${disp} disponibles</span>
+            <span class="badge badge-red inline-badge">${vendidos} vendidos</span>
+            <span class="badge badge-gray inline-badge">${total} total</span>
+          </div>
+        </div>
+        <div class="screen-bar"></div>
+        <div class="seat-grid" style="margin-top:2.5rem;">${buildAdminGrid(boletos)}</div>
+        <div class="seat-legend">
+          <div class="legend-item"><div class="legend-dot ld-disp"></div>Disponible</div>
+          <div class="legend-item"><div class="legend-dot ld-vend"></div>Vendido</div>
+        </div>
+      </div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+function buildAdminGrid(boletos) {
+  const rows = {};
+  boletos.forEach(b => { if (!rows[b.fila]) rows[b.fila] = []; rows[b.fila].push(b); });
+  return Object.keys(rows).sort().map(fila => {
+    const seats = rows[fila].sort((a,b) => a.columna - b.columna).map(b =>
+      `<div class="seat ${b.estado}" style="cursor:default;" title="${b.fila}${b.columna}">${b.columna}</div>`
+    ).join('');
+    return `<div class="seat-row"><div class="row-label">${fila}</div>${seats}</div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   MODAL DESCRIPCIÓN PELÍCULA
+══════════════════════════════════════════════════════════════════════ */
+function openPeliModal(p) {
+  const ts = Date.now();
+  const img = document.getElementById('peli-modal-img');
+  const ph  = document.getElementById('peli-modal-img-ph');
+
+  img.style.display = 'block';
+  ph.style.display  = 'none';
+  img.src = `${API}/peliculas/${p.id}/poster?t=${ts}`;
+
+  document.getElementById('peli-modal-titulo').textContent = p.titulo;
+  document.getElementById('peli-modal-desc').textContent =
+    p.descripcion && p.descripcion.trim() ? p.descripcion : 'Sin descripción registrada.';
+
+  document.getElementById('peli-modal-tags').innerHTML = [
+    `<span class="badge badge-gray">${p.clasificacion}</span>`,
+    `<span class="badge badge-gray">${p.genero}</span>`,
+    `<span class="badge badge-gray">${p.duracion_min} min</span>`,
+    p.activa
+      ? '<span class="badge badge-green">Activa</span>'
+      : '<span class="badge badge-red">Inactiva</span>',
+  ].join('');
+
+  document.getElementById('peli-modal-overlay').classList.add('show');
+}
+
+function closePeliModal(e) {
+  if (e && e.target !== document.getElementById('peli-modal-overlay')) return;
+  document.getElementById('peli-modal-overlay').classList.remove('show');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('peli-modal-overlay')?.classList.remove('show');
+    document.getElementById('ticket-overlay')?.classList.remove('show');
+  }
+});
+
+/* ══════════════════════════════════════════════════════════════════════
+   POSTERS
+══════════════════════════════════════════════════════════════════════ */
+let _posterFile = null;
+
+async function loadPosterPanel() {
+  const id = parseInt(document.getElementById('p-poster-sel').value);
+  const panel = document.getElementById('poster-panel');
+  if (!id) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+
+  _posterFile = null;
+  document.getElementById('poster-file-input').value = '';
+  document.getElementById('poster-file-preview').style.display = 'none';
+  document.getElementById('poster-upload-hint').style.display = 'block';
+  document.getElementById('btn-upload-poster').disabled = true;
+  document.getElementById('poster-result').innerHTML = '';
+
+  const wrap = document.getElementById('poster-current-wrap');
+  const ts = Date.now();
+  wrap.innerHTML = `
+    <div class="poster-preview-wrap">
+      <img src="${API}/peliculas/${id}/poster?t=${ts}" class="poster-preview"
+           id="poster-current-img"
+           onerror="this.style.display='none';document.getElementById('poster-ph-show').style.display='flex';document.getElementById('btn-del-poster').style.display='none'">
+      <div class="poster-preview-placeholder" id="poster-ph-show" style="display:none;">🎬</div>
+      <button class="poster-del-btn" id="btn-del-poster" onclick="eliminarPoster()" title="Quitar poster">✕</button>
+    </div>`;
+}
+
+function previewPosterFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  _posterFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('poster-file-preview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('poster-upload-hint').style.display = 'none';
+    document.getElementById('btn-upload-poster').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function subirPoster() {
+  const id = parseInt(document.getElementById('p-poster-sel').value);
+  if (!id || !_posterFile) return;
+  const el = document.getElementById('poster-result');
+  el.innerHTML = '<span class="spinner"></span> Subiendo...';
+  const form = new FormData();
+  form.append('file', _posterFile);
+  try {
+    const res = await fetch(`${API}/peliculas/${id}/poster`, { method: 'POST', body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Error al subir');
+    el.innerHTML = '<div class="alert alert-success">✓ Poster guardado correctamente.</div>';
+    _posterFile = null;
+    await loadPosterPanel();
+    await loadPeliculas();
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+async function eliminarPoster() {
+  const id = parseInt(document.getElementById('p-poster-sel').value);
+  if (!id || !confirm('¿Quitar el poster de esta película?')) return;
+  try {
+    await del(`/peliculas/${id}/poster`);
+    showMsg('✓ Poster eliminado');
+    await loadPosterPanel();
+    await loadPeliculas();
+  } catch(e) { showMsg(e.message, 'error'); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════════════════ */
+document.getElementById('cfg-api-url').value = API;
+checkApi();
+buildDaySelector();
+</script>
+</body>
+</html>
